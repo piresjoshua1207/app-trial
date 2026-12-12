@@ -1,144 +1,92 @@
 <!DOCTYPE html>
-<html lang="eng">
-  <html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StudySprint – Study Planner & Revision Tracker</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-</head>
-<body>
-<header class="top">
-  <h1>📚 StudySprint</h1>
-  <div class="hud">
-    <span id="flame" class="flame off" title="Streak">🔥 <b id="streakNum">0</b>d</span>
-    <span class="pill">⭐ <b id="xpNum">0</b> XP · <span id="rank">Rookie</span></span>
-    <span class="pill" id="countdown">No upcoming exam</span>
-  </div>
-</header>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudySprint — Smart Study Planner (IAIB 2026)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
 
-<main>
-  <section class="card" id="alertsCard"><h2>🔔 Smart Alerts</h2><ul id="alerts" class="alerts"></ul></section>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
 
-  <section class="card" id="formCard">
-    <h2 id="formTitle">➕ Log Study Session</h2>
-    <form id="sessionForm" novalidate>
-      <div class="grid2">
-        <label>Subject *<input id="fSubject" list="subjectList" maxlength="40" placeholder="e.g. Science"></label>
-        <label>Topic *<input id="fTopic" maxlength="80" placeholder="e.g. Photosynthesis"></label>
-        <label>Minutes (1–600) *<input id="fMinutes" type="number" min="1" max="600" step="1" inputmode="numeric"></label>
-        <label>Date *<input id="fDate" type="date" min="2020-01-01"></label>
-        <label>Confidence (1–5) *
-          <select id="fConf"><option value="">Select…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-        </label>
-        <label>Notes (optional)<input id="fNotes" maxlength="120"></label>
-      </div>
-      <datalist id="subjectList"></datalist>
-      <p id="formErr" class="err" role="alert"></p>
-      <div class="row">
-        <button class="btn" id="saveBtn" type="submit">Save Session</button>
-        <button class="btn ghost" id="cancelBtn" type="button" hidden>Cancel edit</button>
-      </div>
-    </form>
-  </section>
+    /* Header */
+    .topbar {
+      background: rgba(17, 24, 39, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 4%;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.8rem;
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 0.7rem; }
+    .logo-dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.75);
+    }
+    .brand h1 { font-size: 1.3rem; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
 
-  <section class="card">
-    <h2>📊 Last 7 Days Dashboard</h2>
-    <div class="stats">
-      <div class="stat"><span>Total hours</span><b id="totalHours">0</b></div>
-      <div class="stat"><span>Weakest subject</span><b id="weakest">—</b></div>
-    </div>
-    <div class="chartBox"><canvas id="chart"></canvas></div>
-    <p id="chartFallback" class="muted" hidden>Chart.js could not load (offline?). Hours: <span id="chartText"></span></p>
-    <div class="row target">
-      <label>Weekly target (hours)<input id="target" type="number" min="1" max="100" step="1"></label>
-    </div>
-    <div class="bar"><div id="barFill"></div></div>
-    <p class="muted" id="barText"></p>
-  </section>
+    .header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
 
-  <section class="card">
-    <h2>🎯 Daily Quests</h2>
-    <ul id="quests" class="quests"></ul>
-  </section>
+    .streak-pill {
+      display: flex; align-items: center; gap: 0.4rem;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 0.38rem 0.75rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      transition: all 0.25s ease;
+    }
+    .streak-pill.ignited {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+    }
+    .flame-icon { display: inline-block; transition: transform 0.25s ease; filter: grayscale(100%); opacity: 0.65; }
+    .streak-pill.ignited .flame-icon, .hero-flame.ignited {
+      filter: none; opacity: 1; transform: scale(1.15);
+      animation: flicker 1.4s infinite alternate;
+    }
+    @keyframes flicker {
+      from { transform: scale(1.08) rotate(-3deg); }
+      to { transform: scale(1.2) rotate(3deg); }
+    }
+    .streak-goal-tag {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.72rem; color: var(--muted);
+    }
+    .streak-pill.ignited .streak-goal-tag { color: #fcd34d; }
 
-  <section class="card">
-    <h2>🔥 Streak Milestones</h2>
-    <div id="milestones" class="miles"></div>
-  </section>
+    .xp-pill {
+      display: flex; align-items: center; gap: 0.45rem;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7; padding: 0.38rem 0.75rem; border-radius: 999px; font-size: 0.82rem;
+    }
 
-  <section class="card">
-    <h2>🧭 Subject Readiness</h2>
-    <p class="muted">Study points (up to 60, from logged minutes: 10 hrs = full) + test bonus (up to 40, from flashcard self-test scores).</p>
-    <div id="readiness"></div>
-  </section>
+    .exam-pill-box {
+      display: flex; align-items: center; gap: 0.45rem;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 0.38rem 0.75rem; border-radius: 999px; font-size: 0.82rem;
+    }
+    .exam-pill-box input { background: transparent; border: none; color: var(--text); font-size: 0.8rem; width: auto; padding: 0; }
+    .countdown-badge { background: var(--accent); color: #fff; padding: 0.12rem 0.55rem; border-radius: 999px; font-weight: 700; font-size: 0.76rem; }
 
-  <section class="card">
-    <h2>⏱️ Focus Timer</h2>
-    <div class="timer"><span id="timeLeft">25:00</span></div>
-    <div class="row">
-      <label class="inl">Minutes<input id="timerMin" type="number" min="1" max="180" value="25"></label>
-      <button class="btn" id="tStart">Start</button>
-      <button class="btn ghost" id="tPause">Pause</button>
-      <button class="btn ghost" id="tReset">Reset</button>
-      <button class="btn ghost" id="tLog">Log to form</button>
-    </div>
-  </section>
+    /* Shell & Panels */
+    .shell { max-width: 1000px; margin: 1.3rem auto; padding: 0 1rem; display: flex; flex-direction: column; gap: 1.15rem; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; }
+    .duo-panel { border-color: rgba(245, 158, 11, 0.35); background: linear-gradient(180deg, rgba(245, 158, 11, 0.05), var(--surface)); }
+    .log-panel { border-color: #334155; box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.6); }
 
-  <section class="card">
-    <h2>📅 Exam Timetable</h2>
-    <form id="examForm" class="grid2" novalidate>
-      <label>Subject *<input id="eSubject" list="subjectList" maxlength="40"></label>
-      <label>Topic *<input id="eTopic" maxlength="80"></label>
-      <label>Exam date *<input id="eDate" type="date"></label>
-      <label>Study duration (min, 1–600) *<input id="eDur" type="number" min="1" max="600"></label>
-      <button class="btn" type="submit">Add exam</button>
-    </form>
-    <p id="examErr" class="err" role="alert"></p>
-    <ul id="exams" class="list"></ul>
-  </section>
-
-  <section class="card">
-    <h2>🃏 Flashcard Self-Test</h2>
-    <form id="cardForm" class="grid2" novalidate>
-      <label>Subject *<input id="cSubject" list="subjectList" maxlength="40"></label>
-      <label>Question *<input id="cQ" maxlength="150"></label>
-      <label>Answer *<input id="cA" maxlength="200"></label>
-      <button class="btn" type="submit">Add card</button>
-    </form>
-    <p id="cardErr" class="err" role="alert"></p>
-    <div class="row">
-      <select id="testSubject"></select>
-      <button class="btn" id="startTest">Start self-test</button>
-    </div>
-    <div id="testArea" class="testArea" hidden>
-      <p class="muted" id="testProg"></p>
-      <div class="flash" id="flash"></div>
-      <div class="row">
-        <button class="btn ghost" id="reveal">Check / Flip</button>
-        <button class="btn" id="gotIt" disabled>✅ I got it</button>
-        <button class="btn danger" id="missed" disabled>❌ Missed</button>
-      </div>
-    </div>
-    <p id="testResult" class="ok"></p>
-    <details><summary>My cards (<span id="cardCount">0</span>)</summary><ul id="cards" class="list"></ul></details>
-  </section>
-
-  <section class="card">
-    <h2>🗂️ Session History</h2>
-    <div class="filters">
-      <input id="qSearch" placeholder="Search keyword…">
-      <select id="qSubject"></select>
-      <label class="inl">From<input id="qFrom" type="date"></label>
-      <label class="inl">To<input id="qTo" type="date"></label>
-      <button class="btn ghost" id="clearF">Clear</button>
-    </div>
-    <p id="filterErr" class="err"></p>
-    <ul id="history" class="list"></ul>
-  </section>
-</main>
-<footer>Fictional sample data · saved only in your browser · <button class="link" id="resetAll">Reset all data</button></footer>
-<script src="app.js"></script>
-</body>
-</html>
+    .panel-head { display: flex; flex-wrap: wrap; justify
